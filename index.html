@@ -1,0 +1,136 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HAYALET-173</title>
+<meta name="theme-color" content="#1d6b52">
+<style>
+:root{box-sizing:border-box;--bg:#e8ece6;--pn:#fafbf8;--ink:#17231d;--mut:#55655b;--ac:#1d6b52;--dg:#a33a2f;--line:#bcc7bd;color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101713;--pn:#18221c;--ink:#e2ebe4;--mut:#98a99d;--ac:#62c7a0;--dg:#e0867b;--line:#34453a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101713;--pn:#18221c;--ink:#e2ebe4;--mut:#98a99d;--ac:#62c7a0;--dg:#e0867b;--line:#34453a;color-scheme:dark}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:14px}h1{margin:0;font-size:26px}h2{margin:0 0 6px;font-size:17px}p,.m{color:var(--mut);margin:4px 0 10px}
+.card{background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;margin:3px 0 9px}
+button{background:var(--ac);color:var(--pn);border:0;cursor:pointer;font-weight:600}button.s{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tiles{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}.tiles figure{margin:0;width:42px;text-align:center;font-size:10px;color:var(--mut)}
+svg{width:42px;height:42px;fill:var(--ac);stroke:var(--ink);stroke-width:.08}
+.out{font-weight:700;font-size:17px;word-break:break-word}.er{color:var(--dg)}.ok{color:var(--ac)}
+.stp{display:flex;gap:4px;font-size:11px;color:var(--mut);margin:10px 0 0}.stp span{flex:1;text-align:center;padding:4px 2px;border-bottom:3px solid var(--line)}.stp .on{color:var(--ink);font-weight:700;border-color:var(--ac)}
+</style></head><body><main>
+<h1>HAYALET-173</h1><p>Eğitim amaçlı prototip. Gerçek gizli bilgi girmeyin.</p>
+<div id="app"></div></main>
+<script>
+const A=[..."ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ "],M=173,K=600,$=i=>document.getElementById(i),app=$('app');
+const BASE=Date.UTC(2026,8,1);
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const prng=seed=>{let s=seed||1;const r=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s};for(let i=0;i<8;i++)r();return r};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const table=(n,ay)=>{const r=prng(hash('ratchet|'+n+'|'+ay)),p=Array.from({length:M},(_,i)=>i);for(let i=M-1;i>0;i--){const j=r()%(i+1);[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,30)};
+const s1of=kod=>{const r=prng(hash('s1|'+kod));return Array.from({length:K},()=>r()%M)};
+const chk=(ay,n)=>hash('chk|'+ay+'|'+n)%65536;
+const enc=(msg,kod,ay,n)=>{const t=table(n,ay),k=s1of(kod),o=rnd(K);return{n,o,c:chk(ay,n),d:[...msg].map((ch,i)=>(((t[A.indexOf(ch)]-k[(o+i)%K])%M+M)%M)+1)}};
+const dec=(p,s1,ay)=>{const t=table(p.n,ay);return p.d.map((a,i)=>{const x=t.indexOf((a-1+s1[(p.o+i)%K])%M);return x<0?'▒':A[x]}).join('')};
+const valid=p=>p&&typeof p.to==='string'&&p.to.length<=8&&Number.isInteger(p.n)&&Number.isInteger(p.o)&&Number.isInteger(p.c)&&Array.isArray(p.d)&&p.d.length>0&&p.d.length<=200&&p.d.every(v=>Number.isInteger(v)&&v>=1&&v<=M);
+const R=Math.sqrt(3)/2,V=[[0,0],[1,0],[1.5,-R],[1.5+R,.5-R],[1.5+R,1.5-R],[2.5+R,1.5-R],[3+R,1.5],[3,2],[3-R,1.5],[2.5-R,1.5+R],[1.5-R,1.5+R],[.5-R,1.5+R],[-R,1.5],[0,1]];
+const tile=a=>`<figure><svg viewBox="-2.8 -2.8 5.6 5.6" aria-hidden="true"><polygon transform="rotate(${a}) translate(-1.5,-.8)" points="${V.join(' ')}"/></svg>${a}°</figure>`;
+const tiles=d=>d.slice(0,40).map(tile).join('')+(d.length>40?`<figure>+${d.length-40}</figure>`:'');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const stp=n=>`<div class="stp">${['1 Hazırlık','2 Dönüşüm','3 Doğrulama','4 Çıktı'].map((t,i)=>`<span class="${i+1===n?'on':''}">${t}</span>`).join('')}</div>`;
+const HAT='h173-okul-prototipi-x7k2';
+let db=false,pk=[],role=ls.get('h173role'),faking=false,lastCode='';const seen=new Set();
+const code=p=>'H173:'+btoa(JSON.stringify({to:p.to,n:p.n,o:p.o,c:p.c,d:p.d}));
+const add=(p,id)=>{if(!valid(p)||seen.has(id))return;seen.add(id);p.id=id;pk.push(p);pk.sort((x,y)=>x.t-y.t);paint()};
+function connect(){try{const es=new EventSource('https://ntfy.sh/'+HAT+'/sse?since=12h');es.onopen=()=>{db=true;paint()};es.onerror=()=>{db=false;paint()};
+es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event!=='message')return;const p=JSON.parse(m.message);p.t=m.time*1000;add(p,m.id)}catch(x){}}}catch(e){db=false}}
+const publish=p=>fetch('https://ntfy.sh/'+HAT,{method:'POST',body:JSON.stringify(p)}).then(r=>{if(!r.ok)throw new Error('hat '+r.status)});
+const net=()=>db?'':'<p class="er">Sunucuya bağlanılamıyor. İnterneti kontrol edin veya "Elle taşı" yedeğini kullanın.</p>';
+const reset=`<button class="s" id="rs">Sıfırla ve baştan kur</button>`;
+const wire=()=>{$('rs').onclick=()=>{const b=$('rs');if(!b.dataset.s){b.dataset.s=1;b.textContent='Emin misiniz? Tekrar dokunun.';return}
+['h173role','h173m','h173s','h173r'].forEach(ls.del);role=null;faking=false;app.innerHTML='';paint()}};
+function paint(){if(faking&&role==='S')return;if(!role)return home();({M:merkez,S:sinir,D:dinle})[role]()}
+function home(){if($('rM'))return;app.innerHTML=`<div class="card"><h2>Bu telefon kim?</h2><p>Seçim ve kurulum bir kez yapılır, uygulama hatırlar.</p>
+<button id="rM">Merkez karargâh</button><button id="rS">Sınır karargâhı</button><button id="rD" class="s">Dinleyici (düşman)</button></div>`;
+const pick=r=>()=>{role=r;ls.set('h173role',r);app.innerHTML='';paint()};$('rM').onclick=pick('M');$('rS').onclick=pick('S');$('rD').onclick=pick('D')}
+
+/* MERKEZ: aşama 1 ve 2 */
+let last=null;
+function merkez(){let cfg=ls.get('h173m');
+if(!cfg){if($('ks'))return;app.innerHTML=`<div class="card"><h2>Merkez kurulumu</h2>
+<label>Karargâh kodları (satır: ID:kod)<textarea id="codes" rows="3">A:alfa-17
+B:bravo-42</textarea></label><button id="ks">Kur</button></div>${reset}`;wire();
+$('ks').onclick=()=>{ls.set('h173m',{codes:$('codes').value,ay:''});app.innerHTML='';merkez()};return}
+if($('send'))return paintM();
+const codes=()=>Object.fromEntries(cfg.codes.split('\n').map(l=>l.split(':').map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>[x[0].toLocaleUpperCase('tr'),x[1]]));
+app.innerHTML=`<div class="card"><h2>Merkez karargâh</h2>${stp(1)}<div id="nt"></div>
+<label>Hedef karargâh<select id="to"></select></label>
+<label>Aylık ortak şifre<input id="ay" type="password" autocomplete="off"></label>
+<label>Dönem tarihi<input id="dt" type="date"></label>
+<label>Mesaj (sayılar yazıyla)<textarea id="msg" rows="3" maxlength="80">DORT SIFIR SIFIRDA TAARRUZ</textarea></label>
+<button id="send">Spectre karolarına çevir ve gönder</button><button id="chaff" class="s">Sahte (Chaff) paket gönder</button><button id="cross" class="s">Çapraz anahtar testi</button>
+<div id="st" role="status"></div><div class="tiles" id="mt"></div>
+<details><summary>Elle taşı (yedek)</summary><p>İnternet hattı çalışmazsa bu kodu sınır telefonuna kopyalayın.</p><textarea id="el" readonly rows="3"></textarea></details></div>${reset}`;wire();paintM();
+$('to').innerHTML=Object.keys(codes()).map(k=>`<option>${esc(k)}</option>`).join('');$('ay').value=cfg.ay||'';$('dt').value=new Date().toISOString().slice(0,10);
+$('ay').oninput=()=>{cfg.ay=$('ay').value;ls.set('h173m',cfg)};
+const per=()=>Math.floor((Date.parse($('dt').value+'T00:00:00Z')-BASE)/2592e6);
+const go=async p=>{$('el').value=code(p);try{await publish({...p,t:Date.now()});return'Gönderildi.'}catch(e){return'Gönderilemedi ('+(e.message||'hata')+'). Yedek: Elle taşı.'}};
+$('send').onclick=async()=>{const st=$('st'),c=codes(),to=$('to').value,ay=$('ay').value.trim(),m=[...$('msg').value.toLocaleUpperCase('tr')],n=per();
+if(!c[to])return st.textContent='Hedef karargâh seçin.';if(!ay)return st.textContent='Aylık ortak şifre gerekli.';
+if(!(n>=0))return st.textContent='Dönem tarihi 1 Eylül 2026 veya sonrası olmalı.';
+if(!m.length||m.some(x=>!A.includes(x)))return st.textContent='Yalnızca Türkçe harf ve boşluk; sayıları yazıyla yazın.';
+const p={to,...enc(m,c[to],ay,n)};last=p;$('mt').innerHTML=tiles(p.d);st.textContent=`Aşama 2: ${p.d.length} karo (S₂), dönem ${n}. `+await go(p)};
+$('chaff').onclick=async()=>{const L=20+rnd(40),p={to:'~',n:rnd(12),o:rnd(K),c:rnd(65536),d:Array.from({length:L},()=>1+rnd(M))};$('mt').innerHTML=tiles(p.d);$('st').textContent='Sahte paket (alıcılar yok sayar). '+await go(p)};
+$('cross').onclick=()=>{const st=$('st'),c=codes(),ay=$('ay').value.trim();if(!last)return st.textContent='Önce bir mesaj gönderin.';
+const o=Object.keys(c).find(k=>k!==last.to);if(!o)return st.textContent='İkinci bir karargâh kodu ekleyin.';
+st.innerHTML=`${esc(o)} karargâhının anahtarıyla çözme: <span class="out er">${esc(dec(last,s1of(c[o]),ay))}</span>`}}
+function paintM(){$('nt').innerHTML=net()}
+
+/* SINIR: aşama 3 ve 4 */
+let rit=[],lt=0;
+function sinir(){const cfg=ls.get('h173s');
+if(!cfg){if($('kur'))return;app.innerHTML=`<div class="card"><h2>Sınır karargâhı kurulumu</h2>
+<label>Karargâh ID<input id="id" value="A" maxlength="4"></label>
+<label>Karargâh kodu (S₁ anahtarı)<input id="kod" type="password" autocomplete="off"></label>
+<label>Komutan şifresi<input id="pn" type="password" autocomplete="off"></label>
+<label>Panik şifresi<input id="pp" type="password" autocomplete="off"></label>
+<label>Sahte mesaj<input id="fk" value="DEVRIYE SAATI DEGISMEDI"></label>
+<button id="kur">Kur</button><div id="st" class="er"></div></div>${reset}`;wire();
+$('kur').onclick=()=>{const id=$('id').value.trim().toLocaleUpperCase('tr').replace(/[^A-Z0-9]/g,''),kod=$('kod').value.trim(),pn=$('pn').value.trim(),pp=$('pp').value.trim(),fk=$('fk').value.toLocaleUpperCase('tr').trim();
+if(!id||!kod||!pn||!pp||!fk)return $('st').textContent='Tüm alanlar gerekli.';if(pn===pp)return $('st').textContent='Panik şifresi komutan şifresinden farklı olmalı.';
+const kh=hash('kod|'+kod);ls.set('h173s',{id,kh,s1:s1of(kod),hn:hash('pin|'+kh+'|'+pn),hp:hash('pin|'+kh+'|'+pp),fake:fk});app.innerHTML='';sinir()};return}
+if(!$('vf')){app.innerHTML=`<div class="card"><h2>${esc(cfg.id)} sınır karargâhı</h2>${stp(3)}<div id="sx"></div><div id="nt"></div><p id="in"></p><div class="tiles" id="tl"></div>
+<label>Karargâh<select id="sid"><option>A</option><option>B</option><option>C</option></select></label>
+<label>Karargâh kodu<input id="skod" type="password" autocomplete="off"></label>
+<label>Aylık ortak şifre<input id="say" type="password" autocomplete="off"></label>
+<button id="vf">Doğrula</button><div id="v3" role="status"></div>
+<details><summary>Elle taşı (yedek)</summary><input id="imp" autocomplete="off" placeholder="H173:..."><button id="im" class="s">Paketi ekle</button></details>
+<div id="s4" hidden><label>Komutan veya panik şifresi<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+<button id="open">Mesajı çöz</button></div><div id="out" role="status"></div></div>${reset}`;wire();
+let ver=null;if(cfg.id.length===1)$('sid').value=cfg.id;
+$('im').onclick=()=>{const v=$('v3');try{const p=JSON.parse(atob($('imp').value.trim().replace(/^H173:/,'')));p.t=Date.now();if(!valid(p))throw 0;add(p,'m'+p.t);$('imp').value='';v.className='ok';v.textContent='Paket eklendi.'}catch(e){v.className='er';v.textContent='Geçersiz paket.'}};
+$('vf').onclick=()=>{const v=$('v3'),c=ls.get('h173s'),ay=$('say').value.trim();v.className='er';
+if($('sid').value!==c.id)return v.textContent='Karargâh seçimi bu cihazla eşleşmiyor.';
+if(hash('kod|'+$('skod').value.trim())!==c.kh)return v.textContent='Karargâh kodu hatalı.';
+const p=pk.filter(x=>x.to===c.id).reverse().find(x=>x.c===chk(ay,x.n));
+if(!p)return v.textContent='Aylık ortak şifre hatalı veya size ait paket yok.';
+ver={p,ay};v.className='ok';v.textContent='Doğrulandı. Aşama 4: şifrenizi girin.';$('s4').hidden=false};
+$('pin').onkeydown=()=>{const t=performance.now();if(lt)rit.push(t-lt);lt=t};
+$('open').onclick=()=>{const c=ls.get('h173s'),out=$('out'),pin=$('pin').value.trim(),iv=rit.slice();$('pin').value='';rit=[];lt=0;
+if(!ver)return out.textContent='Önce doğrulama yapın.';const h=hash('pin|'+c.kh+'|'+pin);
+if(h===c.hp){c.s1=null;c.wiped=true;ls.set('h173s',c);faking=true;ver=null;$('tl').innerHTML='';out.innerHTML='<p>Yükleniyor…</p>';setTimeout(()=>out.innerHTML=`<div class="out">${esc(c.fake)}</div>`,1400);return}
+if(h!==c.hn)return out.innerHTML='<span class="er">Hatalı şifre.</span>';
+if(!c.s1)return out.innerHTML='<span class="er">Çözülemedi: S₁ anahtarı imha edilmiş.</span>';
+let w='';if(iv.length>=2){const m=iv.reduce((a,b)=>a+b,0)/iv.length,pr=ls.get('h173r');
+if(!pr)ls.set('h173r',{m});else if(m/pr.m>1.6||m/pr.m<.6)w='<p class="er">⚠ Tuş ritmi sapması: şifreyi farklı biri giriyor olabilir.</p>'}
+out.innerHTML=w+`<div class="out">${esc(dec(ver.p,c.s1,ver.ay))}</div>`}}
+const mine=pk.filter(x=>x.to===cfg.id);
+$('nt').innerHTML=net();$('sx').innerHTML=cfg.s1?'':'<p class="er">S₁ anahtarı imha edildi.</p>';
+$('in').textContent=mine.length?`${mine.length} paket geldi. Son paket (S₂ karoları):`:'Henüz paket gelmedi.';
+$('tl').innerHTML=mine.length&&!faking?tiles(mine[mine.length-1].d):''}
+
+/* DİNLEYİCİ */
+function dinle(){if(!$('sp')){app.innerHTML=`<div class="card"><h2>Dinleyici</h2><p>Havadaki paketleri görür ama anahtarı yoktur.</p><div id="nt"></div><div id="sp"></div>
+<button id="g">Tahmin edilen anahtarla çöz</button><div id="gs"></div></div>${reset}`;wire();
+$('g').onclick=()=>{const l=pk.slice(-3);$('gs').innerHTML=l.length?l.map(p=>`<div class="out er">${esc(dec(p,s1of('tahmin'+Math.random()),'tahmin'))}</div>`).join(''):'Paket yok.'}}
+$('nt').innerHTML=net();$('sp').innerHTML=pk.length?pk.slice(-4).reverse().map(p=>`<div class="tiles">${tiles(p.d)}</div>`).join(''):'<p>Havada veri yok.</p>'}
+paint();connect();
+</script></body></html>
