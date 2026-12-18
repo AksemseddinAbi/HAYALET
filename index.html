@@ -52,13 +52,13 @@ const tiles=d=>d.slice(0,40).map(tile).join('')+(d.length>40?`<figure>+${d.lengt
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const stp=n=>`<div class="stp">${['1 Hazırlık','2 Dönüşüm','3 Doğrulama','4 Çıktı'].map((t,i)=>`<span class="${i+1===n?'on':''}">${t}</span>`).join('')}</div>`;
-const HAT='https://kvdb.io' + '/8kP9xM2vL7qR4wN1zT6yB/h173';
+const HAT='https://textdb.dev' + 'hayalet173_merkez_2026';
 let db=false,pk=[],role=ls.get('h173role'),faking=false,lastCode='';const seen=new Set();
 const code=p=>'H173:'+btoa(JSON.stringify({to:p.to,n:p.n,o:p.o,c:p.c,d:p.d}));
 const add=(p,id)=>{if(!valid(p)||seen.has(id))return;seen.add(id);p.id=id;pk.push(p);pk.sort((x,y)=>x.t-y.t);paint()};
 async function sync(){try{const r=await fetch(HAT+'?_='+Date.now());if(r.ok){db=true;const arr=await r.json();if(Array.isArray(arr))arr.forEach((p,i)=>add(p,p.id||'m'+p.t+i));paint()}else if(r.status===404){db=true;paint()}}catch(e){db=false;paint()}}
 function connect(){sync();setInterval(sync,3000)}
-const publish=async p=>{p.id='m'+Date.now()+Math.random().toString(36).slice(2,6);let arr=[];try{const r=await fetch(HAT);if(r.ok)arr=await r.json()}catch(e){}if(!Array.isArray(arr))arr=[];arr.push(p);if(arr.length>20)arr=arr.slice(-20);const w=await fetch(HAT,{method:'POST',body:JSON.stringify(arr)});if(!w.ok)throw new Error('hat '+w.status);add(p,p.id)};
+const publish=async p=>{p.id='m'+Date.now()+Math.random().toString(36).slice(2,6);let arr=[];try{const r=await fetch(HAT);if(r.ok)arr=await r.json()}catch(e){}if(!Array.isArray(arr))arr=[];arr.push(p);if(arr.length>20)arr=arr.slice(-20);const w=await fetch(HAT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arr)});if(!w.ok)throw new Error('hat '+w.status);add(p,p.id)};
 const net=()=>db?'':'<p class="er">Sunucuya bağlanılamıyor. İnterneti kontrol edin veya "Elle taşı" yedeğini kullanın.</p>';
 const reset=`<button class="s" id="rs">Sıfırla ve baştan kur</button>`;
 const wire=()=>{$('rs').onclick=()=>{const b=$('rs');if(!b.dataset.s){b.dataset.s=1;b.textContent='Emin misiniz? Tekrar dokunun.';return}
